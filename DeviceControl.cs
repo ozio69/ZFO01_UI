@@ -116,17 +116,53 @@ namespace ZFO01_UI
             }
         }
 
+        public Task<CommandResult> HvRelayCloseStep1Async()
+        {
+            if (!_connect.IsIpcConnected)
+                return Task.FromResult(CommandResult.Fail("IPC not connected"));
+
+            try
+            {
+                _connect.IpcClient.WriteSingleRegister(SlaveId, HvAlarmResetRegister, HvAlarmResetValue);
+                return Task.FromResult(CommandResult.Success());
+            }
+            catch (Exception ex)
+            {
+                return Task.FromResult(CommandResult.Fail(ex.Message));
+            }
+        }
+
+        public Task<CommandResult> HvRelayCloseStep2Async()
+        {
+            if (!_connect.IsIpcConnected)
+                return Task.FromResult(CommandResult.Fail("IPC not connected"));
+
+            try
+            {
+                _connect.IpcClient.WriteSingleRegister(SlaveId, HvCommandRegister, HvCloseValue);
+                return Task.FromResult(CommandResult.Success());
+            }
+            catch (Exception ex)
+            {
+                return Task.FromResult(CommandResult.Fail(ex.Message));
+            }
+        }
+
         public async Task<CommandResult> HvRelayCloseAsync()
         {
+            // 保留原本行為以兼容其他呼叫：step1 -> delay -> step2
             if (!_connect.IsIpcConnected)
                 return CommandResult.Fail("IPC not connected");
 
             try
             {
-                _connect.IpcClient.WriteSingleRegister(SlaveId, HvAlarmResetRegister, HvAlarmResetValue);
+                var r1 = await HvRelayCloseStep1Async().ConfigureAwait(false);
+                if (r1 == null || !r1.Ok) return r1 ?? CommandResult.Fail("HvRelayClose step1 failed");
+
                 await Task.Delay(HvCloseDelayMs).ConfigureAwait(false);
-                _connect.IpcClient.WriteSingleRegister(SlaveId, HvCommandRegister, HvCloseValue);
-                return CommandResult.Success();
+
+                var r2 = await HvRelayCloseStep2Async().ConfigureAwait(false);
+                return r2 ?? CommandResult.Fail("HvRelayClose step2 failed");
             }
             catch (Exception ex)
             {

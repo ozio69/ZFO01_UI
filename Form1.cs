@@ -59,8 +59,7 @@ namespace ZFO01_UI
         // HV poll 控制（獨立設備）
         private int _hvPolling = 0; // 0=idle, 1=running
         private DateTime _nextHvPoll = DateTime.MinValue;
-        private static readonly TimeSpan HvPollInterval = TimeSpan.FromSeconds(1);
-        private DateTime _hvErrMuteUntil = DateTime.MinValue;
+        private static readonly TimeSpan HvPollInterval = TimeSpan.FromMilliseconds(250);
 
         // Heartbeat poll 控制
         private int _hbPolling = 0; // 0=idle, 1=running
@@ -158,10 +157,10 @@ namespace ZFO01_UI
             _ui.SetEndpointDefaults(DeviceEndpoint.DefaultIpc, DeviceEndpoint.DefaultPcs);
 
             // Lamp 初始
-            _ui.SetLamp(pbPreChgStatus, LampState.Yellow);
-            _ui.SetLamp(pbHVStatus, LampState.Yellow);
-            _ui.SetLamp(pbDCSwStatus, LampState.Yellow);
-            _ui.SetLamp(pbPCSStatus, LampState.Yellow);
+            _ui.SetLamp(pbPreChgStatus, LampState.Green);
+            _ui.SetLamp(pbHVStatus, LampState.Green);
+            _ui.SetLamp(pbDCSwStatus, LampState.Green);
+            _ui.SetLamp(pbPCSStatus, LampState.Green);
 
             // timer1：系統時間 + PCS 每秒輪詢
             timer1.Interval = 1000;
@@ -418,17 +417,17 @@ namespace ZFO01_UI
             }
         }
 
-        // ACB(ESS) / DC Switch：獨立設備狀態輪詢
-        // 規格：Holding Registers 161~166,161 bit0 = ACB(ESS),166 bit0 = DC switch
+        // ACB(ESS) / DC Switch：設備狀態輪詢(點位表位址減100)
+        // 規格：Holding Registers 61~66,61 bit0 = ACB(ESS),66 bit0 = DC switch
         private async Task PollAcbDcSwitchOnceAsync()
         {
             await Task.Yield();
 
             try
             {
-                // 161~166 共 6 筆
-                ushort[] sw = _connect.IpcClient.ReadHoldingRegisters(slaveId: AcbDcSlaveId, startAddress: 161, numberOfPoints: 6);
-                UpdateAcbDcSwitchStatusToUi(sw, startAddress: 161);
+                // 61~66 共 6 筆
+                ushort[] sw = _connect.IpcClient.ReadHoldingRegisters(slaveId: AcbDcSlaveId, startAddress: 61, numberOfPoints: 6);
+                UpdateAcbDcSwitchStatusToUi(sw, startAddress: 61);
             }
             catch (Exception ex)
             {
@@ -436,31 +435,77 @@ namespace ZFO01_UI
                 if (DateTime.Now >= _acbDcErrMuteUntil)
                 {
                     _acbDcErrMuteUntil = DateTime.Now.AddSeconds(10);
-                    _ui.AppendLog("[ACB/DC] read failed: " + ex.Message);
                 }
             }
         }
 
-        // HV設備狀態輪詢(Input Register 1 (0=open, 1=close))
+        // 輪詢 HV 狀態：分3區塊讀取（107..109, 3107..3109, 6107..6109, 9107..9109）
         private async Task PollHvStatusOnceAsync()
         {
             await Task.Yield();
 
+            if (!_connect.IsIpcConnected || _connect.IpcClient == null)
+                return;
+
+            // 基址（每個基址讀 3 個 input registers: base, base+1, base+2；只需要 base 和 base+2）
+            int[] bases = new[] { 107, 3107, 6107, 9107 };
+
+            var values = new System.Collections.Generic.Dictionary<int, ushort>();
+
             try
             {
-                ushort[] hv = _connect.IpcClient.ReadInputRegisters(slaveId: HvSlaveId, startAddress: 1, numberOfPoints: 1);
-                //UpdateHvStatusToUi(hv);       // 點位未開放，依按鈕操作改變燈號 260223
+                foreach (var b in bases)
+                {
+                    try
+                    {
+                        ushort start = (ushort)b;
+                        // 以單次呼叫讀取三筆，降低 Modbus 連線次數
+                        ushort[] reg = _connect.IpcClient.ReadInputRegisters(slaveId: HvSlaveId, startAddress: start, numberOfPoints: 3);
+
+                        if (reg != null && reg.Length > 0)
+                        {
+                            // base
+                            values[b] = reg[0];
+                            // base+2 (對應以前的 109, 3109, ...)
+                            if (reg.Length >= 3)
+                                values[b + 2] = reg[2];
+                        }
+                    }
+                    catch
+                    {
+                        // 單一區塊讀失敗不影響其它區塊
+                    }
+                }                
+
+                // 判斷：只有當所有 8 個位址都成功讀取且皆為 1 時，才視為 close/red
+                UpdateHvStatusToUi(values);
             }
             catch (Exception ex)
-            {
-                // 讀取失敗：保持原燈號不變（只做節流記錄）
-                if (DateTime.Now >= _hvErrMuteUntil)
-                {
-                    _hvErrMuteUntil = DateTime.Now.AddSeconds(10);
-                    _ui.AppendLog("[HV] read failed: " + ex.Message);
-                }
+            {                
             }
         }
+                
+        private void UpdateHvStatusToUi(System.Collections.Generic.IDictionary<int, ushort> values)
+        {
+            if (values == null || values.Count == 0)
+                return; // 無有效資料，保持原燈號不變
+
+            int[] expectedAddrs = new[] { 107, 109, 3107, 3109, 6107, 6109, 9107, 9109 };
+
+            // 當所有位址都為 1，才視為 close/red
+            bool allRead = expectedAddrs.All(a => values.ContainsKey(a));
+            bool allOne = allRead && expectedAddrs.All(a => values[a] == 1);
+
+            if (allOne)
+            {
+                _ui.SetLamp(pbHVStatus, LampState.Red); // close
+            }
+            else
+            {
+                _ui.SetLamp(pbHVStatus, LampState.Green); // open
+            }
+        }
+
         private static bool GetBit(ushort[] regs, int startAddress, int addr, int bit)
         {
             int idx = addr - startAddress;
@@ -469,27 +514,14 @@ namespace ZFO01_UI
         }
 
         private void UpdateAcbDcSwitchStatusToUi(ushort[] regs, int startAddress)
-        {
-            bool acbEssClose = GetBit(regs, startAddress, 161, 0);
-            bool dcSwClose = GetBit(regs, startAddress, 166, 0);
+        {     
+            bool acbEssClose = GetBit(regs, startAddress, 61, 0);
+            bool dcSwClose = GetBit(regs, startAddress, 66, 0);
 
-            //_ui.SetLamp(pbPCSStatus, acbEssClose ? LampState.Red : LampState.Green);  // 原始
-            _ui.SetLamp(pbPCSStatus, acbEssClose ? LampState.Green : LampState.Red); // 調整後
-            _ui.SetLamp(pbDCSwStatus, dcSwClose ? LampState.Red : LampState.Green);
-        }
+            _ui.SetLamp(pbPCSStatus, acbEssClose ? LampState.Red : LampState.Green); // 調整後
+            _ui.SetLamp(pbDCSwStatus, dcSwClose ? LampState.Red : LampState.Green); // 1 -> Red, 0 -> Green
 
-        private void UpdateHvStatusToUi(ushort[] regs)
-        {
-            if (regs == null || regs.Length < 1)
-                return; // 讀取異常：保持原燈號不變
-
-            ushort v = regs[0];
-            if (v == 0)
-                _ui.SetLamp(pbHVStatus, LampState.Green);     // open
-            else if (v == 1)
-                _ui.SetLamp(pbHVStatus, LampState.Red);       // close
-           
-        }
+        }   
 
         private void UpdateWarningProtectionToUi(ushort[] regs, int startAddress)
         {
@@ -792,7 +824,9 @@ namespace ZFO01_UI
 
         private async void btnDCSWClose_Click(object sender, EventArgs e)
         {
-            await _cmd.DcSwCloseAsync();
+            await _cmd.DcSwCloseAsync();            
+            await Task.Delay(1000);
+            await _cmd.PrechargeSwOpenAsync();
             _ui.SetLamp(pbPreChgStatus, LampState.Green);
         }
 
@@ -929,7 +963,7 @@ namespace ZFO01_UI
                 Interlocked.Exchange(ref _macroRunning, 0);
             }
         }
-
+        // 實測耗時約 1分半 完成微電網啟動
         private async Task RunMgAutoRunSequenceAsync()
         {
             // 需要 IPC + PCS 都已連線
@@ -954,41 +988,54 @@ namespace ZFO01_UI
             await Task.Delay(TimeSpan.FromSeconds(3)).ConfigureAwait(true);
 
             // 2) HV Close
-            if (!await ExecIpcOrStopAsync("HV Close", () => _device.HvRelayCloseAsync()).ConfigureAwait(true))
+            if (!await ExecIpcOrStopAsync("HV Close Step1 - alarm reset", () => _device.HvRelayCloseStep1Async()).ConfigureAwait(true))
                 return;
 
-            // a) HV stay RED for 10s           
-            if (!await HoldLampStateAsync(pbHVStatus, LampState.Red, TimeSpan.FromSeconds(10)).ConfigureAwait(true))
+            // 等待硬體到位（不佔用 IPC gate）
+            await Task.Delay(TimeSpan.FromMilliseconds(_device.HvCloseDelayMs)).ConfigureAwait(true);
+
+            if (!await ExecIpcOrStopAsync("HV Close Step2 - close command", () => _device.HvRelayCloseStep2Async()).ConfigureAwait(true))
+                return;
+            
+            await Task.Delay(TimeSpan.FromSeconds(20)).ConfigureAwait(true);
+
+            // a) HV stay RED for 3s           
+            if (!await HoldLampStateAsync(pbHVStatus, LampState.Red, TimeSpan.FromSeconds(3)).ConfigureAwait(true))
             {
-                StopMacroWithWarning("高壓箱異常，程序停止");
+                StopMacroWithWarning("高壓箱未就緒，程序停止");
+                _ui.SetLamp(pbHVStatus, LampState.Green);
                 return;
             }
-
+            _ui.SetLamp(pbHVStatus, LampState.Red);
             // 3) Precharge SW Close
-            if (!await ExecIpcOrStopAsync("PreCharge SW Close", () => _device.PrechargeSwitchAsync(close: true)).ConfigureAwait(true))
-                return;
+            if (!await ExecIpcOrStopAsync("PreCharge SW Close", () => _device.PrechargeSwitchAsync(close: true)).ConfigureAwait(true))                
+            return;
 
             // b) DC line V should reach >= 600V within 10s
             if (!await WaitForDcLineVAsync(minV: 600.0, timeout: TimeSpan.FromSeconds(10)).ConfigureAwait(true))
             {
                 StopMacroWithWarning("預充迴路異常，程序停止");
+                _ui.SetLamp(pbPreChgStatus, LampState.Green);
                 return;
             }
-
+            _ui.SetLamp(pbPreChgStatus, LampState.Red);
             await Task.Delay(TimeSpan.FromSeconds(5)).ConfigureAwait(true);
 
             // 4) DC SW Close
             if (!await ExecIpcOrStopAsync("DC SW Close", () => _device.DcSwitchCloseAsync()).ConfigureAwait(true))
                 return;
 
-            // c) DC SW stay RED within 10s
-            if (!await HoldLampStateAsync(pbDCSwStatus, LampState.Red, TimeSpan.FromSeconds(10)).ConfigureAwait(true))
+            _ui.SetLamp(pbDCSwStatus, LampState.Red);
+            await _cmd.PrechargeSwOpenAsync().ConfigureAwait(true);  // Precharge SW Open
+
+            await Task.Delay(TimeSpan.FromSeconds(20)).ConfigureAwait(true);
+
+            // c) DC SW stay RED within 3s
+            if (!await HoldLampStateAsync(pbDCSwStatus, LampState.Red, TimeSpan.FromSeconds(3)).ConfigureAwait(true))
             {
-                StopMacroWithWarning("DC SW 異常，程序停止");
+                StopMacroWithWarning("DC SW 未就緒，程序停止");
                 return;
             }
-
-            //await Task.Delay(TimeSpan.FromSeconds(5)).ConfigureAwait(true);
 
             // 5) PCS Alarm Reset
             if (!await ExecPcsOrStopAsync("PCS Alarm Reset", () => _device.PcsAlarmResetAsync()).ConfigureAwait(true))
@@ -1040,17 +1087,20 @@ namespace ZFO01_UI
                 return;
 
             await Task.Delay(TimeSpan.FromSeconds(5)).ConfigureAwait(true);
+            _ui.SetLamp(pbPCSStatus, LampState.Green); 
 
             // 2) DC SW Open
             if (!await ExecIpcOrStopAsync("DC SW Open", () => _device.DcSwitchOpenAsync()).ConfigureAwait(true))
                 return;
 
             await Task.Delay(TimeSpan.FromSeconds(5)).ConfigureAwait(true);
+            _ui.SetLamp(pbDCSwStatus, LampState.Green);
 
             // 3) HV Open
             if (!await ExecIpcOrStopAsync("HV Open", () => _device.HvRelayOpenAsync()).ConfigureAwait(true))
                 return;
 
+            _ui.SetLamp(pbHVStatus, LampState.Green);
             _ui.AppendLog("[MACRO] System Shutdown done");
         }
 

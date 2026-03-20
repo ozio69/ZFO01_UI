@@ -97,6 +97,7 @@
   <ItemGroup>
     <Content Include=".gitignore" />
     <Content Include="windpower.ico" />
+    <None Include="README.md" />
     <None Include="Resources\yellow_light_filled_128x128.png" />
     <None Include="Resources\red_light_filled_128x128.png" />
     <None Include="Resources\green_light_filled_128x128.png" />

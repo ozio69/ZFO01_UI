@@ -1618,7 +1618,7 @@
             // 
             this.label47.AutoSize = true;
             this.label47.Font = new System.Drawing.Font("Microsoft JhengHei UI", 9F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(136)));
-            this.label47.Location = new System.Drawing.Point(21, 44);
+            this.label47.Location = new System.Drawing.Point(24, 43);
             this.label47.Name = "label47";
             this.label47.Size = new System.Drawing.Size(78, 15);
             this.label47.TabIndex = 64;
@@ -1638,7 +1638,7 @@
             // 
             this.label48.AutoSize = true;
             this.label48.Font = new System.Drawing.Font("Microsoft JhengHei UI", 9F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(136)));
-            this.label48.Location = new System.Drawing.Point(21, 25);
+            this.label48.Location = new System.Drawing.Point(24, 24);
             this.label48.Name = "label48";
             this.label48.Size = new System.Drawing.Size(93, 15);
             this.label48.TabIndex = 63;
@@ -1648,7 +1648,7 @@
             // 
             this.label15.AutoSize = true;
             this.label15.Font = new System.Drawing.Font("Microsoft JhengHei UI", 9F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(136)));
-            this.label15.Location = new System.Drawing.Point(21, 215);
+            this.label15.Location = new System.Drawing.Point(24, 214);
             this.label15.Name = "label15";
             this.label15.Size = new System.Drawing.Size(96, 15);
             this.label15.TabIndex = 82;
@@ -1658,7 +1658,7 @@
             // 
             this.label46.AutoSize = true;
             this.label46.Font = new System.Drawing.Font("Microsoft JhengHei UI", 9F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(136)));
-            this.label46.Location = new System.Drawing.Point(21, 63);
+            this.label46.Location = new System.Drawing.Point(24, 62);
             this.label46.Name = "label46";
             this.label46.Size = new System.Drawing.Size(78, 15);
             this.label46.TabIndex = 65;
@@ -1668,7 +1668,7 @@
             // 
             this.label39.AutoSize = true;
             this.label39.Font = new System.Drawing.Font("Microsoft JhengHei UI", 9F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(136)));
-            this.label39.Location = new System.Drawing.Point(21, 196);
+            this.label39.Location = new System.Drawing.Point(24, 195);
             this.label39.Name = "label39";
             this.label39.Size = new System.Drawing.Size(88, 15);
             this.label39.TabIndex = 81;
@@ -1678,7 +1678,7 @@
             // 
             this.label45.AutoSize = true;
             this.label45.Font = new System.Drawing.Font("Microsoft JhengHei UI", 9F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(136)));
-            this.label45.Location = new System.Drawing.Point(21, 82);
+            this.label45.Location = new System.Drawing.Point(24, 81);
             this.label45.Name = "label45";
             this.label45.Size = new System.Drawing.Size(66, 15);
             this.label45.TabIndex = 66;
@@ -1698,7 +1698,7 @@
             // 
             this.label44.AutoSize = true;
             this.label44.Font = new System.Drawing.Font("Microsoft JhengHei UI", 9F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(136)));
-            this.label44.Location = new System.Drawing.Point(21, 101);
+            this.label44.Location = new System.Drawing.Point(24, 100);
             this.label44.Name = "label44";
             this.label44.Size = new System.Drawing.Size(44, 15);
             this.label44.TabIndex = 67;
@@ -1718,7 +1718,7 @@
             // 
             this.label43.AutoSize = true;
             this.label43.Font = new System.Drawing.Font("Microsoft JhengHei UI", 9F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(136)));
-            this.label43.Location = new System.Drawing.Point(21, 120);
+            this.label43.Location = new System.Drawing.Point(24, 119);
             this.label43.Name = "label43";
             this.label43.Size = new System.Drawing.Size(133, 15);
             this.label43.TabIndex = 68;
@@ -1738,7 +1738,7 @@
             // 
             this.label42.AutoSize = true;
             this.label42.Font = new System.Drawing.Font("Microsoft JhengHei UI", 9F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(136)));
-            this.label42.Location = new System.Drawing.Point(21, 139);
+            this.label42.Location = new System.Drawing.Point(24, 138);
             this.label42.Name = "label42";
             this.label42.Size = new System.Drawing.Size(95, 15);
             this.label42.TabIndex = 69;
@@ -1758,7 +1758,7 @@
             // 
             this.label41.AutoSize = true;
             this.label41.Font = new System.Drawing.Font("Microsoft JhengHei UI", 9F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(136)));
-            this.label41.Location = new System.Drawing.Point(21, 158);
+            this.label41.Location = new System.Drawing.Point(24, 157);
             this.label41.Name = "label41";
             this.label41.Size = new System.Drawing.Size(130, 15);
             this.label41.TabIndex = 70;
@@ -1778,7 +1778,7 @@
             // 
             this.label40.AutoSize = true;
             this.label40.Font = new System.Drawing.Font("Microsoft JhengHei UI", 9F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(136)));
-            this.label40.Location = new System.Drawing.Point(21, 177);
+            this.label40.Location = new System.Drawing.Point(24, 176);
             this.label40.Name = "label40";
             this.label40.Size = new System.Drawing.Size(38, 15);
             this.label40.TabIndex = 71;
@@ -2501,7 +2501,7 @@
             this.Icon = ((System.Drawing.Icon)(resources.GetObject("$this.Icon")));
             this.Margin = new System.Windows.Forms.Padding(4);
             this.Name = "Form1";
-            this.Text = "ZFO01 ControlPanel V1.0";
+            this.Text = "ZFO01 ControlPanel V1.1";
             this.gpConnectStatus.ResumeLayout(false);
             this.gpConnectStatus.PerformLayout();
             this.groupBox1.ResumeLayout(false);

@@ -366,10 +366,10 @@ namespace ZFO01_UI
             => ExecuteIpcAsync("HV Alarm Reset", _pbHv, LampState.Yellow, _device.HvAlarmResetAsync);
 
         public Task HvOpenAsync()
-            => ExecuteIpcAsync("HV Open", _pbHv, LampState.Green, _device.HvRelayOpenAsync);
+            => ExecuteIpcAsync("HV Open", null, LampState.Green, _device.HvRelayOpenAsync);
 
         public Task HvCloseAsync()
-            => ExecuteIpcAsync("HV Close", _pbHv, LampState.Red, _device.HvRelayCloseAsync);
+            => ExecuteIpcAsync("HV Close", null, LampState.Red, _device.HvRelayCloseAsync);
 
         public Task DcSwOpenAsync()
             => ExecuteIpcAsync("DC Switch Open", _pbDcSw, LampState.Green, _device.DcSwitchOpenAsync);
